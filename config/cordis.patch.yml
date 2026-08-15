@@ -1,0 +1,29 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+
+# 2026-08-14: 放行本地域名 deepharness.com（hosts 映射到 127.0.0.1），
+# 否则 /api 信任围栏对非 loopback Host 一律返回 403（"加载新会话报错"的根因）。
+- id: web-runtime
+  config:
+    printUrl: true
+    surfaceContext: true
+    trustedHosts: !!js (ctx.webStartup.trustedHosts ?? []).concat('deepharness.com')
+
+# dsh-vision-toolkit 配置：视觉模型走通义千问 DashScope（OpenAI 兼容端点）
+# 2026-08-15: qwen3.8-max 转述单图耗时 12-41s（常触发 60s 超时导致消息被吞），
+# 改用 qwen-vl-max（实测约 1.4s）保证图片消息及时进入会话。
+- id: vision-toolkit
+  config:
+    provider:
+      baseUrl: https://dashscope.aliyuncs.com/compatible-mode/v1
+      credential: VISION_API_KEY
+      model: qwen-vl-max
+    language: zh
+    timeoutMs: 120000
+    maxImageBytes: 10485760
+    maxImagePixels: 40000000
+    concurrency: 4
+    runtime:
+      mode: managed
+    allowedDirs: []
